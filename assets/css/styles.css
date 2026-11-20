@@ -930,7 +930,10 @@ tbody tr:last-child td {
 .question-stage {
   /* Scena przycina karty wjeżdżające z boku, żeby nie pojawiał się poziomy scroll. */
   /* padding/ujemny margines zostawiają miejsce na cień karty. */
+  /* clip, nie hidden: hidden tworzy kontener przewijania, a wtedy przyklejony pasek
+     nawigacji (.q-nav na telefonie, position: sticky) przestaje się przyklejać. */
   overflow: hidden;
+  overflow: clip;
   padding: 16px;
   margin: -16px;
 }
@@ -1473,5 +1476,296 @@ tbody tr:last-child td {
     transition:
       background-color 0.12s ease,
       color 0.12s ease;
+  }
+}
+
+/* =====================================================================
+   Responsywność: tablet i telefon (widok Audyt)
+   Komputer (> 1024 px, mysz) zostaje bez zmian — wszystko poniżej działa
+   tylko na ekranach dotykowych albo węższych niż 1024 px.
+   ===================================================================== */
+
+/* --- Urządzenia dotykowe (telefon + tablet, niezależnie od szerokości) --- */
+@media (pointer: coarse) {
+  /* iOS powiększa stronę przy fokusie pola z czcionką < 16 px. */
+  select,
+  input[type="text"],
+  input[type="date"],
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  /* Cele dotykowe min. 44 px (wytyczne Apple / WCAG 2.5.5). */
+  .btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  .tab {
+    min-height: 44px;
+  }
+  .link-btn {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  /* Brak fizycznej klawiatury — podpowiedź o skrótach nic nie mówi. */
+  .q-keys-hint {
+    display: none;
+  }
+  .q-answer {
+    min-height: 80px;
+    font-size: 18px;
+  }
+  .q-answer-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+  }
+}
+/* Efekty hover tylko tam, gdzie jest mysz — na dotyku "przyklejały się" po tapnięciu. */
+@media (hover: none) {
+  .client-tile:hover,
+  .zone-tile:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* --- Tablet (641–1024 px) --- */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .topbar,
+  .tabs {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .view {
+    padding: 20px 24px 32px;
+  }
+  .question-flow {
+    max-width: none;
+  }
+  .q-card {
+    padding: 20px 28px;
+  }
+  .q-text {
+    font-size: 21px;
+  }
+  .audit-bar > .btn {
+    align-self: center;
+  }
+  .client-grid > * {
+    flex: 1 1 240px;
+  }
+  /* Pionowo: 2 kolumny stref. */
+  .zone-grid > * {
+    flex: 1 1 calc(50% - 12px);
+    max-width: calc(50% - 6px);
+  }
+}
+/* Tablet poziomo: 3 kolumny stref. */
+@media (min-width: 900px) and (max-width: 1024px) {
+  .zone-grid > * {
+    flex: 1 1 calc(33.333% - 12px);
+    max-width: calc(33.333% - 8px);
+  }
+}
+
+/* --- Telefon (≤ 640 px) --- */
+@media (max-width: 640px) {
+  /* Nagłówek: jeden niski pasek. */
+  .topbar {
+    padding: 10px 16px;
+    flex-wrap: nowrap;
+  }
+  .topbar .eyebrow {
+    display: none;
+  }
+  .titleblock h1 {
+    font-size: 18px;
+  }
+
+  /* Zakładki: przewijane poziomo zamiast łamania. */
+  .tabs {
+    padding: 4px 16px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    margin-right: 14px;
+    white-space: nowrap;
+  }
+
+  .view {
+    padding: 14px 16px 24px;
+  }
+
+  /* Klienci: zwarta lista (monogram z lewej) zamiast wysokich kafli. */
+  #clientPicker {
+    min-height: 0;
+    justify-content: flex-start;
+    padding-top: 8px;
+  }
+  .client-grid {
+    gap: 10px;
+  }
+  .client-grid > * {
+    flex: 1 1 100%;
+  }
+  .client-tile {
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 44px 14px 14px;
+  }
+  .client-tile-monogram {
+    margin: 0;
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+  .client-tile-name {
+    margin: 0;
+    font-size: 18px;
+  }
+  .client-tile-meta {
+    margin-left: auto;
+  }
+  .tile-arrow,
+  .zone-tile .tile-arrow,
+  .client-tile:hover .tile-arrow,
+  .zone-tile:hover:not(:disabled) .tile-arrow {
+    bottom: 50%;
+    transform: translateY(50%);
+  }
+
+  /* Strefy: lista na całą szerokość. */
+  #zonePicker .picker-head {
+    margin-bottom: 12px;
+  }
+  .zone-grid {
+    gap: 8px;
+  }
+  .zone-grid > * {
+    flex: 1 1 100%;
+  }
+  .zone-tile {
+    min-height: 64px;
+    padding: 12px 40px 12px 14px;
+    gap: 2px;
+  }
+
+  /* Pasek audytu: powrót + strefa w jednym rzędzie, sama data pod nazwą strefy.
+     Audytor jest zawsze zalogowanym użytkownikiem — na telefonie go ukrywamy. */
+  .audit-bar {
+    gap: 8px;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+  .audit-bar > .btn {
+    padding: 0 12px;
+  }
+  .audit-head {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 12px;
+    gap: 6px 12px;
+  }
+  .audit-head h2 {
+    font-size: 15px;
+  }
+  .audit-head > div:first-child {
+    min-width: 0;
+  }
+  .audit-meta {
+    gap: 12px;
+    width: 100%;
+  }
+  .audit-meta .field {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .audit-meta .field-label {
+    white-space: nowrap;
+  }
+  .audit-meta input[type="date"] {
+    padding: 4px 8px;
+  }
+  .audit-meta .field:last-child {
+    display: none;
+  }
+
+  .question-flow {
+    margin-top: 14px;
+  }
+  .flow-progress {
+    margin-bottom: 12px;
+    gap: 4px;
+  }
+  .flow-segment {
+    min-width: 26px;
+    height: 18px;
+  }
+  .flow-segment-label {
+    line-height: 18px;
+    font-size: 10px;
+  }
+
+  /* Karta pytania na całą szerokość. */
+  .question-stage {
+    padding: 8px;
+    margin: -8px;
+  }
+  .q-card {
+    padding: 14px 14px 0;
+    border-radius: 12px;
+  }
+  .q-text {
+    font-size: 18px;
+  }
+  .q-answers {
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  /* Nawigacja przyklejona do dołu ekranu — Dalej / Zapisz zawsze pod kciukiem. */
+  .q-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 18px -14px 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface-1);
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 -6px 12px -8px rgba(0, 0, 0, 0.25);
+  }
+  .q-nav .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .q-nav .btn--primary {
+    flex: 1.4;
+  }
+
+  /* Podsumowanie i karta po zapisie. */
+  .score-hero {
+    padding: 12px 14px;
+    gap: 14px;
+  }
+  .score-value {
+    font-size: 32px;
+  }
+  .summary-levels {
+    gap: 6px;
+  }
+  .summary-levels li {
+    flex: 1 1 calc(50% - 6px);
+  }
+  .saved-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
   }
 }
