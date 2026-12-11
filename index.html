@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audyty 5S</title>
+    <script>
+      // Ustawia motyw SYNCHRONICZNIE, przed narysowaniem strony, żeby uniknąć mignięcia
+      // złym motywem — stąd inline <script> przed arkuszem stylów, nie moduł w app.js.
+      // "cp-theme" to wspólny klucz localStorage aplikacji-hosta (w której ten moduł
+      // będzie osadzany) — jeśli go nie ma, spadamy na preferencję systemową.
+      (function () {
+        var t = localStorage.getItem("cp-theme");
+        if (!t)
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        document.documentElement.setAttribute(
+          "data-theme",
+          t === "dark" ? "dark" : "light",
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="/assets/css/styles.css?version=1.1.0" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="main">
+        <header class="topbar">
+          <div class="titleblock">
+            <div class="eyebrow">Magazyn / Jakość · audyty 5S</div>
+            <h1>Audyty 5S</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="rail-theme" id="adminToggle" title="Administracja">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4-2.1-1.6Z"
+                />
+              </svg>
+            </button>
+            <button class="rail-theme" id="themeToggle" title="Przełącz motyw">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
+                <circle cx="12" cy="12" r="4.2" />
+                <path
+                  d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"
+                />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected="true" data-tab="audit">
+            Audyt
+          </button>
+          <button
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            data-tab="history"
+          >
+            Historia audytów
+          </button>
+          <button
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            data-tab="dashboard"
+          >
+            Dashboard
+          </button>
+        </nav>
+
+        <section class="view" id="view-audit">
+          <div id="clientPicker">
+            <div class="picker-head">
+              <h2>Wybierz klienta</h2>
+              <span class="hint">Następnie wybierzesz strefę do audytu</span>
+            </div>
+            <div class="client-grid" id="clientGrid"></div>
+          </div>
+
+          <div id="zonePicker" hidden>
+            <button type="button" class="btn admin-back" id="zoneBackBtn">
+              ← Klienci
+            </button>
+            <div class="picker-head">
+              <div class="eyebrow" id="zonePickerClient"></div>
+              <h2>Wybierz strefę do audytu</h2>
+              <span class="hint" id="zonePickerCount"></span>
+            </div>
+            <div class="zone-grid" id="zoneGrid"></div>
+          </div>
+
+          <div id="auditFormView" hidden>
+            <div class="audit-bar">
+              <button type="button" class="btn" id="auditBackBtn">
+                ← Strefy
+              </button>
+
+              <div class="card audit-head">
+                <div>
+                  <div class="eyebrow" id="auditZoneClient"></div>
+                  <h2 id="auditZoneName"></h2>
+                </div>
+                <div class="audit-meta">
+                  <label class="field">
+                    <span class="field-label">Data audytu</span>
+                    <input type="date" id="auditDateInput" required />
+                  </label>
+                  <div class="field">
+                    <span class="field-label">Audytor</span>
+                    <div class="field-readonly" id="auditAuditor">—</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question-flow">
+              <div class="flow-progress">
+                <div class="flow-segments" id="flowSegments"></div>
+                <span class="flow-progress-text" id="flowProgressText"></span>
+              </div>
+              <div class="question-stage" id="questionStage"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-history" hidden>
+          <div class="card">
+            <div class="filter-bar">
+              <label class="field">
+                <span class="field-label">Od</span>
+                <input type="date" id="historyFromInput" />
+              </label>
+              <label class="field">
+                <span class="field-label">Do</span>
+                <input type="date" id="historyToInput" />
+              </label>
+              <label class="field">
+                <span class="field-label">Klient</span>
+                <select id="historyClientSelect"></select>
+              </label>
+              <label class="field">
+                <span class="field-label">Strefa</span>
+                <select id="historyAreaSelect"></select>
+              </label>
+              <label class="check-field">
+                <input type="checkbox" id="historyIssuesOnly" />
+                <span>Tylko z niezgodnościami</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="card-head">
+              <h2>Zapisane audyty</h2>
+              <span class="hint" id="historyStats"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th><span class="visually-hidden">Szczegóły</span></th>
+                    <th>Data</th>
+                    <th>Klient</th>
+                    <th>Strefa</th>
+                    <th>Osoba</th>
+                    <th class="num">Wynik</th>
+                    <th class="num">Niezgodności</th>
+                    <th>Audytor</th>
+                    <th><span class="visually-hidden">Akcje</span></th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-dashboard" hidden>
+          <div class="card">
+            <div class="filter-bar">
+              <label class="field">
+                <span class="field-label">Od</span>
+                <input type="date" id="dashFromInput" />
+              </label>
+              <label class="field">
+                <span class="field-label">Do</span>
+                <input type="date" id="dashToInput" />
+              </label>
+              <button type="button" class="btn btn--sm" id="dashWeekBtn">
+                Ten tydzień
+              </button>
+              <button type="button" class="btn btn--sm" id="dashMonthBtn">
+                Ten miesiąc
+              </button>
+              <label class="field">
+                <span class="field-label">Klient</span>
+                <select id="dashClientSelect">
+                  <option value="">Wszyscy</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Obszar</span>
+                <select id="dashAreaSelect">
+                  <option value="">Wszystkie</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Osoba</span>
+                <select id="dashPersonSelect">
+                  <option value="">Wszystkie</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-kpi" id="kpiGrid" style="margin-top: 14px"></div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="card-head">
+              <h2>Trend wyników</h2>
+              <span class="hint">Średnia dzienna w wybranym zakresie</span>
+            </div>
+            <div class="chart-wrap" id="trendChart"></div>
+            <div class="legend-row">
+              <span><i style="background: var(--good)"></i>≥ 80%</span>
+              <span><i style="background: var(--warning)"></i>60–80%</span>
+              <span><i style="background: var(--critical)"></i>&lt; 60%</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="card-head">
+              <h2>Ranking obszarów</h2>
+              <span class="hint">Od najsłabszego wyniku</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Obszar</th>
+                    <th>Klient</th>
+                    <th class="num">Audytów</th>
+                    <th class="num">Średnia</th>
+                  </tr>
+                </thead>
+                <tbody id="areaRankingBody"></tbody>
+              </table>
+            </div>
+            <div class="legend-row">
+              <span><i style="background: var(--good)"></i>≥ 80%</span>
+              <span><i style="background: var(--warning)"></i>60–80%</span>
+              <span><i style="background: var(--critical)"></i>&lt; 60%</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="card-head">
+              <h2>Ranking osób</h2>
+              <span class="hint">Od najsłabszego wyniku</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Osoba</th>
+                    <th class="num">Audytów</th>
+                    <th class="num">Średnia</th>
+                  </tr>
+                </thead>
+                <tbody id="personRankingBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 14px">
+            <div class="card-head">
+              <h2>Brak audytu w zakresie</h2>
+              <span class="hint"
+                >Obszary bez ani jednego wpisu w wybranym zakresie dat</span
+              >
+            </div>
+            <ul class="compliance-list" id="complianceList"></ul>
+          </div>
+        </section>
+
+        <section class="view" id="view-admin" hidden>
+          <button type="button" class="btn admin-back" id="adminBackBtn">
+            ← Wróć
+          </button>
+
+          <div class="card admin-section">
+            <div class="card-head">
+              <h2>Obszary</h2>
+              <span class="hint"
+                >Dezaktywowany obszar znika z formularza, historia zostaje</span
+              >
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Klient</th>
+                    <th>Obszar</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="adminAreasBody"></tbody>
+              </table>
+            </div>
+            <form id="adminAreaForm" class="admin-form">
+              <label class="field">
+                <span class="field-label">Klient</span>
+                <select id="adminAreaClientSelect" required></select>
+              </label>
+              <label class="field field--wide">
+                <span class="field-label">Nazwa nowego obszaru</span>
+                <input type="text" id="adminAreaNameInput" required />
+              </label>
+              <button type="submit" class="btn btn--primary btn--sm">
+                Dodaj obszar
+              </button>
+            </form>
+          </div>
+
+          <div class="card admin-section">
+            <div class="card-head">
+              <h2>Osoby</h2>
+              <span class="hint"
+                >Dezaktywowana osoba znika z formularza, historia zostaje</span
+              >
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Imię i nazwisko</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="adminPeopleBody"></tbody>
+              </table>
+            </div>
+            <form id="adminPersonForm" class="admin-form">
+              <label class="field field--wide">
+                <span class="field-label">Imię i nazwisko nowej osoby</span>
+                <input type="text" id="adminPersonNameInput" required />
+              </label>
+              <button type="submit" class="btn btn--primary btn--sm">
+                Dodaj osobę
+              </button>
+            </form>
+          </div>
+
+          <div class="card admin-section">
+            <div class="card-head">
+              <h2>Przypisania (roszada)</h2>
+              <span class="hint">Kto teraz odpowiada za dany obszar</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Obszar</th>
+                    <th>Aktualna osoba</th>
+                    <th>Obowiązuje od</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="adminAssignmentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="/assets/js/app.js"></script>
+  </body>
+</html>
